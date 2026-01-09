@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test Enrollment Service</title>
+</head>
+
+<body>
+    <h1>Test Enrollment Service</h1>
+    <div id="results"></div>
+
+    <script>
+        // Test the enrollment service
+        async function testEnrollmentService() {
+            const resultsDiv = document.getElementById('results')
+
+            try {
+                // First login
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'sarah.johnson@bank.com',
+                        password: 'learner123'
+                    })
+                })
+
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`)
+                }
+
+                const loginData = await loginResponse.json()
+                const token = loginData.access_token
+
+                resultsDiv.innerHTML += '<p>✅ Login successful</p>'
+
+                // Now test my assignments
+                const assignmentsResponse = await fetch('http://localhost:8000/api/v1/enrollment/my-assignments', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!assignmentsResponse.ok) {
+                    throw new Error(`Assignments failed: ${assignmentsResponse.status} - ${await assignmentsResponse.text()}`)
+                }
+
+                const assignments = await assignmentsResponse.json()
+
+                resultsDiv.innerHTML += `<p>✅ Found ${assignments.length} assignments:</p>`
+                assignments.forEach(assignment => {
+                    resultsDiv.innerHTML += `<p>- ${assignment.module_id} (${assignment.status})</p>`
+                })
+
+            } catch (error) {
+                resultsDiv.innerHTML += `<p>❌ Error: ${error.message}</p>`
+                console.error('Test error:', error)
+            }
+        }
+
+        // Run test when page loads
+        testEnrollmentService();
+    </script>
+</body>
+
+</html>

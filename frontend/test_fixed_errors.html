@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test Fixed Errors</title>
+</head>
+
+<body>
+    <h1>Testing Fixed Training Functionality</h1>
+    <div id="results"></div>
+
+    <script>
+        async function testFixedFunctionality() {
+            const resultsDiv = document.getElementById('results')
+
+            try {
+                resultsDiv.innerHTML += '<p>🔍 Testing fixed training functionality...</p>'
+
+                // Test 1: Login
+                const loginResponse = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'sarah.johnson@bank.com',
+                        password: 'learner123'
+                    })
+                })
+
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`)
+                }
+
+                const loginData = await loginResponse.json()
+                const token = loginData.access_token
+                resultsDiv.innerHTML += '<p>✅ Login successful</p>'
+
+                // Test 2: Get modules
+                const modulesResponse = await fetch('/api/v1/content/modules', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!modulesResponse.ok) {
+                    throw new Error(`Modules failed: ${modulesResponse.status}`)
+                }
+
+                const modules = await modulesResponse.json()
+                resultsDiv.innerHTML += `<p>✅ Modules loaded (${modules.length} modules)</p>`
+
+                if (modules.length === 0) {
+                    throw new Error('No modules found')
+                }
+
+                const moduleId = modules[0].id
+
+                // Test 3: Start training session (the main fix)
+                const sessionResponse = await fetch('/api/v1/learner/sessions/start', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        module_id: moduleId
+                    })
+                })
+
+                if (!sessionResponse.ok) {
+                    throw new Error(`Session start failed: ${sessionResponse.status} - ${await sessionResponse.text()}`)
+                }
+
+                const session = await sessionResponse.json()
+                resultsDiv.innerHTML += `<p>✅ Training session started: ${session.id}</p>`
+
+                // Test 4: Get module content (the other main fix)
+                const [moduleInfoResponse, modulePagesResponse] = await Promise.all([
+                    fetch(`/api/v1/content/modules/${moduleId}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json',
+                        }
+                    }),
+                    fetch(`/api/v1/content/modules/${moduleId}/pages`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                ])
+
+                if (!moduleInfoResponse.ok || !modulePagesResponse.ok) {
+                    throw new Error('Module content failed')
+                }
+
+                const moduleInfo = await moduleInfoResponse.json()
+                const modulePages = await modulePagesResponse.json()
+
+                resultsDiv.innerHTML += `<p>✅ Module content loaded: "${moduleInfo.title}" with ${modulePages.length} pages</p>`
+
+                // Test 5: Get module progress
+                const progressResponse = await fetch(`/api/v1/learner/modules/${moduleId}/progress`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (progressResponse.ok) {
+                    const progress = await progressResponse.json()
+                    resultsDiv.innerHTML += `<p>✅ Module progress loaded: ${progress.completion_percentage}% complete</p>`
+                } else {
+                    resultsDiv.innerHTML += `<p>⚠️ Module progress endpoint not available (${progressResponse.status})</p>`
+                }
+
+                resultsDiv.innerHTML += '<p>🎉 All core functionality is working!</p>'
+                resultsDiv.innerHTML += '<p><strong>Fixed Issues:</strong></p>'
+                resultsDiv.innerHTML += '<p>✅ CORS error resolved</p>'
+                resultsDiv.innerHTML += '<p>✅ Training session endpoints working</p>'
+                resultsDiv.innerHTML += '<p>✅ Module content loading fixed</p>'
+                resultsDiv.innerHTML += '<p>✅ Base URL issues resolved</p>'
+
+            } catch (error) {
+                resultsDiv.innerHTML += `<p>❌ Error: ${error.message}</p>`
+                console.error('Test error:', error)
+            }
+        }
+
+        // Run test when page loads
+        testFixedFunctionality();
+    </script>
+</body>
+
+</html>

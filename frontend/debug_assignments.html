@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Debug Assignments Issue</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+
+        .success {
+            background-color: #d4edda;
+        }
+
+        .error {
+            background-color: #f8d7da;
+        }
+
+        .info {
+            background-color: #d1ecf1;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Debug Assignments Issue</h1>
+    <div id="results"></div>
+
+    <script>
+        async function debugAssignments() {
+            const resultsDiv = document.getElementById('results')
+
+            function addResult(message, type = 'info') {
+                const div = document.createElement('div')
+                div.className = `step ${type}`
+                div.innerHTML = message
+                resultsDiv.appendChild(div)
+            }
+
+            try {
+                addResult('🔍 Step 1: Testing backend connectivity...')
+
+                // Test backend health
+                const healthResponse = await fetch('http://localhost:8000/docs')
+                if (healthResponse.ok) {
+                    addResult('✅ Backend is running', 'success')
+                } else {
+                    addResult('❌ Backend not accessible', 'error')
+                    return
+                }
+
+                addResult('🔍 Step 2: Testing login...')
+
+                // Test login
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'sarah.johnson@bank.com',
+                        password: 'learner123'
+                    })
+                })
+
+                if (!loginResponse.ok) {
+                    const errorText = await loginResponse.text()
+                    addResult(`❌ Login failed: ${loginResponse.status} - ${errorText}`, 'error')
+                    return
+                }
+
+                const loginData = await loginResponse.json()
+                const token = loginData.access_token
+                addResult(`✅ Login successful. Token: ${token.substring(0, 20)}...`, 'success')
+
+                addResult('🔍 Step 3: Testing my assignments endpoint...')
+
+                // Test my assignments
+                const assignmentsResponse = await fetch('http://localhost:8000/api/v1/enrollment/my-assignments', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!assignmentsResponse.ok) {
+                    const errorText = await assignmentsResponse.text()
+                    addResult(`❌ Assignments request failed: ${assignmentsResponse.status} - ${errorText}`, 'error')
+                    return
+                }
+
+                const assignments = await assignmentsResponse.json()
+                addResult(`✅ Found ${assignments.length} assignments`, 'success')
+
+                assignments.forEach((assignment, index) => {
+                    addResult(`Assignment ${index + 1}: Module ${assignment.module_id}, Status: ${assignment.status}, Type: ${assignment.assignment_type}`)
+                })
+
+                addResult('🔍 Step 4: Testing modules endpoint...')
+
+                // Test modules
+                const modulesResponse = await fetch('http://localhost:8000/api/v1/content/modules', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!modulesResponse.ok) {
+                    const errorText = await modulesResponse.text()
+                    addResult(`❌ Modules request failed: ${modulesResponse.status} - ${errorText}`, 'error')
+                    return
+                }
+
+                const modules = await modulesResponse.json()
+                addResult(`✅ Found ${modules.length} modules`, 'success')
+
+                modules.forEach((module, index) => {
+                    addResult(`Module ${index + 1}: ${module.title} (ID: ${module.id})`)
+                })
+
+                addResult('🔍 Step 5: Testing frontend service simulation...')
+
+                // Simulate what the frontend should do
+                const moduleMap = {}
+                modules.forEach(module => {
+                    moduleMap[module.id] = {
+                        id: module.id,
+                        title: module.title,
+                        description: module.description,
+                        status: module.status
+                    }
+                })
+
+                const enhancedAssignments = assignments.map(assignment => ({
+                    ...assignment,
+                    module: moduleMap[assignment.module_id] || {
+                        id: assignment.module_id,
+                        title: `Module ${assignment.module_id}`,
+                        description: 'Training module',
+                        status: 'published'
+                    }
+                }))
+
+                addResult(`✅ Enhanced assignments created successfully`, 'success')
+                enhancedAssignments.forEach((assignment, index) => {
+                    addResult(`Enhanced Assignment ${index + 1}: ${assignment.module?.title || 'Unknown'} - ${assignment.status}`)
+                })
+
+                addResult('🎉 All tests passed! The backend is working correctly.', 'success')
+                addResult('If assignments are not showing in the frontend, check:', 'info')
+                addResult('1. Browser console for JavaScript errors', 'info')
+                addResult('2. Network tab for failed requests', 'info')
+                addResult('3. Make sure you are logged in as a learner user', 'info')
+                addResult('4. Make sure you are on the correct URL (/learner/assignments)', 'info')
+
+            } catch (error) {
+                addResult(`❌ Unexpected error: ${error.message}`, 'error')
+                console.error('Debug error:', error)
+            }
+        }
+
+        // Run debug when page loads
+        debugAssignments();
+    </script>
+</body>
+
+</html>

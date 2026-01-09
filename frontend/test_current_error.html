@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test Current Error</title>
+</head>
+
+<body>
+    <h1>Testing Current Frontend Functionality</h1>
+    <div id="results"></div>
+
+    <script>
+        async function testCurrentFunctionality() {
+            const resultsDiv = document.getElementById('results')
+
+            try {
+                // Test 1: Check if backend is accessible
+                resultsDiv.innerHTML += '<p>🔍 Testing backend connectivity...</p>'
+
+                const healthResponse = await fetch('http://localhost:8000/docs')
+                if (healthResponse.ok) {
+                    resultsDiv.innerHTML += '<p>✅ Backend is accessible</p>'
+                } else {
+                    resultsDiv.innerHTML += '<p>❌ Backend not accessible</p>'
+                    return
+                }
+
+                // Test 2: Test login
+                resultsDiv.innerHTML += '<p>🔍 Testing login...</p>'
+
+                const loginResponse = await fetch('http://localhost:8000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'sarah.johnson@bank.com',
+                        password: 'learner123'
+                    })
+                })
+
+                if (!loginResponse.ok) {
+                    const errorText = await loginResponse.text()
+                    resultsDiv.innerHTML += `<p>❌ Login failed: ${loginResponse.status} - ${errorText}</p>`
+                    return
+                }
+
+                const loginData = await loginResponse.json()
+                const token = loginData.access_token
+                resultsDiv.innerHTML += '<p>✅ Login successful</p>'
+
+                // Test 3: Test modules endpoint (the one showing in terminal)
+                resultsDiv.innerHTML += '<p>🔍 Testing modules endpoint...</p>'
+
+                const modulesResponse = await fetch('http://localhost:8000/api/v1/content/modules', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!modulesResponse.ok) {
+                    const errorText = await modulesResponse.text()
+                    resultsDiv.innerHTML += `<p>❌ Modules request failed: ${modulesResponse.status} - ${errorText}</p>`
+                    return
+                }
+
+                const modules = await modulesResponse.json()
+                resultsDiv.innerHTML += `<p>✅ Modules loaded successfully (${modules.length} modules)</p>`
+
+                // Test 4: Test assignments endpoint
+                resultsDiv.innerHTML += '<p>🔍 Testing assignments endpoint...</p>'
+
+                const assignmentsResponse = await fetch('http://localhost:8000/api/v1/enrollment/my-assignments', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    }
+                })
+
+                if (!assignmentsResponse.ok) {
+                    const errorText = await assignmentsResponse.text()
+                    resultsDiv.innerHTML += `<p>❌ Assignments request failed: ${assignmentsResponse.status} - ${errorText}</p>`
+                    return
+                }
+
+                const assignments = await assignmentsResponse.json()
+                resultsDiv.innerHTML += `<p>✅ Assignments loaded successfully (${assignments.length} assignments)</p>`
+
+                resultsDiv.innerHTML += '<p>🎉 All tests passed! No errors detected.</p>'
+
+            } catch (error) {
+                resultsDiv.innerHTML += `<p>❌ JavaScript error: ${error.message}</p>`
+                console.error('Test error:', error)
+            }
+        }
+
+        // Run test when page loads
+        testCurrentFunctionality()
+
+        // Also log any global errors
+        window.addEventListener('error', function (e) {
+            document.getElementById('results').innerHTML += `<p>❌ Global error: ${e.message} at ${e.filename}:${e.lineno}</p>`
+        })
+
+        window.addEventListener('unhandledrejection', function (e) {
+            document.getElementById('results').innerHTML += `<p>❌ Unhandled promise rejection: ${e.reason}</p>`
+        });
+    </script>
+</body>
+
+</html>
